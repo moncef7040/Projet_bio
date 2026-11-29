@@ -47,3 +47,7 @@ On essaie L = 2 à 10, on déchiffre avec la clé trouvée et on compte les peti
 - Flag Vigenère : `BOTMLQYY` (clé `LVRKAFCG`)
 - Flag casseur : `MTZEJLEZFM` (L = 10)
 - Longueur : `GCGEV` (L = 5)
+## Captures d'écran
+ 
+
+<img width="989" height="673" alt="Capture d&#39;écran 2026-11-29 172353" src="https://github.com/user-attachments/assets/9d0c6285-ba2f-402e-9ea3-eb051b3a61fe" />
