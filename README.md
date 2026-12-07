@@ -1,4 +1,4 @@
-# Projet_bio - CryptoBox (brique 1 et 2)
+# Projet_bio - CryptoBox (brique 1, 2 et 3)
 
 Outil de chiffrement classique codé en Python, sans bibliothèque de cryptographie.
 
