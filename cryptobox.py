@@ -1,8 +1,12 @@
-"""CryptoBox - briques 1 et 2 : Cesar, Substitution, Transposition par colonnes, Vigenere + casseur.
-Aucune bibliotheque de cryptographie (unicodedata et collections servent seulement
-a retirer les accents et a compter les lettres)."""
+"""CryptoBox - briques 1 a 3 : Cesar, Substitution, Transposition par colonnes, Vigenere + casseur,
+RSA jouet et empreintes SHA-256.
+Aucune bibliotheque de cryptographie pour les chiffrements : unicodedata et collections servent
+a retirer les accents et a compter les lettres, itertools a la force brute, et hashlib
+uniquement pour calculer SHA-256."""
 import unicodedata
 from collections import Counter
+import hashlib     
+import itertools    
 
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
@@ -145,7 +149,125 @@ def casser_longueur_inconnue(chiffre, Lmax=10):
         if scores[L][0] >= seuil:
             return L, scores[L][1]
 
+# ---------- RSA jouet (brique 3, partie A) ----------
+# Code a la main : sans bibliotheque RSA ni fonction de puissance modulaire toute faite.
+def est_premier(n):
+    if n < 2:
+        return False
+    i = 2
+    while i * i <= n:
+        if n % i == 0:
+            return False
+        i += 1
+    return True
 
+
+def e_valide(e, phi):
+    """Aucun nombre de 2 a e ne doit diviser a la fois e et phi (et 1 < e < phi)."""
+    if not 1 < e < phi:
+        return False
+    return all(not (e % k == 0 and phi % k == 0) for k in range(2, e + 1))
+
+
+def trouver_d(e, phi):
+    """Essaie d = 1, 2, 3... jusqu'a (e * d) mod phi = 1."""
+    for d in range(1, phi):
+        if (e * d) % phi == 1:
+            return d
+    raise ValueError("Aucun d ne convient.")
+
+
+def puissance_mod(m, e, n):
+    """r = 1, puis e fois : r = (r * m) mod n."""
+    r = 1
+    for _ in range(e):
+        r = (r * m) % n
+    return r
+
+
+def rsa_generer_cles(p, q, e):
+    """Renvoie ((n, e), (n, d)) : cle publique et cle privee."""
+    if not (est_premier(p) and est_premier(q)):
+        raise ValueError("p et q doivent etre premiers.")
+    if p == q:
+        raise ValueError("p et q doivent etre differents.")
+    n, phi = p * q, (p - 1) * (q - 1)
+    if n <= 25:
+        raise ValueError("Il faut n > 25.")
+    if not e_valide(e, phi):
+        raise ValueError("e n'est pas valide : il doit etre premier avec phi = %d." % phi)
+    return (n, e), (n, trouver_d(e, phi))
+
+
+def rsa_chiffrer(m, cle_publique):
+    n, e = cle_publique
+    return puissance_mod(m, e, n)
+
+
+def rsa_dechiffrer(c, cle_privee):
+    n, d = cle_privee
+    return puissance_mod(c, d, n)
+
+
+def rsa_chiffrer_mot(mot, cle_publique):
+    """Une lettre = un nombre (A = 0 ... Z = 25), chaque lettre chiffree seule."""
+    if cle_publique[0] <= 25:
+        raise ValueError("Il faut n > 25.")
+    return [rsa_chiffrer(ALPHABET.index(c), cle_publique) for c in nettoyer(mot)]
+
+
+def rsa_dechiffrer_mot(nombres, cle_privee):
+    lettres = [rsa_dechiffrer(c, cle_privee) for c in nombres]
+    if any(not 0 <= x <= 25 for x in lettres):
+        raise ValueError("Cle ou message incorrect : un nombre dechiffre n'est pas entre 0 et 25.")
+    return "".join(ALPHABET[x] for x in lettres)
+
+
+def factoriser(n):
+    """Essaie les diviseurs 2, 3, 4... jusqu'a trouver p tel que n = p * q."""
+    for p in range(2, n):
+        if n % p == 0:
+            return p, n // p
+    return None
+
+
+def rsa_casser(n, e):
+    """Retrouve la cle privee (n, d) a partir de la cle publique (n, e) : p, q, phi, puis d."""
+    facteurs = factoriser(n)
+    if facteurs is None:
+        raise ValueError("n est premier : impossible de le factoriser.")
+    p, q = facteurs
+    return (n, trouver_d(e, (p - 1) * (q - 1))), p, q
+
+
+# ---------- Empreintes SHA-256 (brique 3, partie B) ----------
+def sha256_hex(texte):
+    """Empreinte SHA-256 (64 caracteres hexadecimaux) d'un texte."""
+    return hashlib.sha256(texte.encode("utf-8")).hexdigest()
+
+
+def sha256_fichier(chemin):
+    """Empreinte SHA-256 d'un fichier (lu par blocs, en binaire)."""
+    h = hashlib.sha256()
+    with open(chemin, "rb") as f:
+        for bloc in iter(lambda: f.read(65536), b""):
+            h.update(bloc)
+    return h.hexdigest()
+
+
+def comparer_fichiers(chemin1, chemin2):
+    """True si les deux fichiers ont la meme empreinte (identiques), False sinon (modifies)."""
+    return sha256_fichier(chemin1) == sha256_fichier(chemin2)
+
+
+def casser_mot_de_passe(empreinte, longueur=4, alphabet=ALPHABET):
+    """Bonus : essaie AAAA, AAAB... jusqu'a ZZZZ et garde le mot de meme empreinte."""
+    empreinte = empreinte.strip().lower()
+    for lettres in itertools.product(alphabet, repeat=longueur):
+        mot = "".join(lettres)
+        if sha256_hex(mot) == empreinte:
+            return mot
+    return None
 # ---------- Tests ----------
 def tests():
     assert cesar_chiffrer("BONJOUR", 3) == "ERQMRXU"
@@ -160,6 +282,19 @@ def tests():
     assert vigenere_chiffrer("LA CLE, 14H", "TP") == "EP VAX, 14W"
     assert vigenere_dechiffrer("CEXCBYG L P'CFFG", "CLE") == "ATTAQUE A L'AUBE"
     assert normaliser("Cl\u00e9 \u00e0 l'\u00e9cole") == "CLE A L'ECOLE"
+        # brique 3
+    assert rsa_generer_cles(5, 11, 3) == ((55, 3), (55, 27))
+    assert rsa_chiffrer(9, (55, 3)) == 14
+    assert rsa_dechiffrer(14, (55, 27)) == 9
+    assert rsa_chiffrer_mot("BSD", (55, 3)) == [1, 2, 27]
+    assert rsa_dechiffrer_mot([1, 2, 27], (55, 27)) == "BSD"
+    assert rsa_generer_cles(61, 53, 17) == ((3233, 17), (3233, 2753))
+    assert rsa_chiffrer(65, (3233, 17)) == 2790
+    assert rsa_casser(55, 3) == ((55, 27), 5, 11)
+    assert sha256_hex("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    assert sha256_hex("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    assert sha256_hex("BSD") == "49d9777da612e1f4e9269fa9f93ea324a66f9dcc7722ad812de124ef3f266d93"
+    assert casser_mot_de_passe(sha256_hex("BAC"), 3) == "BAC"
     print("Tous les tests passent.")
 
 
@@ -194,7 +329,52 @@ def casser_fichier(chemin, L=None):
     print("Longueur :", L, "| Cle :", cle)
     print(vigenere_dechiffrer(texte, cle)[:300])
 
+# ---------- Challenge brique 3 ----------
+def challenge3():
+    # Flag RSA : cle privee connue
+    msg1 = [8537, 6894, 794, 2887, 8488, 10668, 8488, 14506]
+    print("Flag RSA :", rsa_dechiffrer_mot(msg1, (15023, 8051)))
+    # Flag casse RSA : cle publique seule, on factorise n
+    msg2 = [16807, 285, 30131, 27806, 285, 17809, 17557, 4836]
+    priv, p, q = rsa_casser(31243, 5)
+    print("n = %d x %d, cle privee = %s" % (p, q, priv))
+    print("Flag casse RSA :", rsa_dechiffrer_mot(msg2, priv))
+    # Bonus : mot de passe de 4 lettres
+    empreinte = "75fdda8d606fb7bde1f4f34d34f8f468d2882f5e9df368f632c202ce9583c990"
+    print("Bonus mot de passe :", casser_mot_de_passe(empreinte, 4))
 
+
+# ---------- Menu brique 3 ----------
+def menu_brique3(choix):
+    if choix == "12":
+        p, q, e = int(input("p : ")), int(input("q : ")), int(input("e : "))
+        pub, priv = rsa_generer_cles(p, q, e)
+        print("n =", pub[0], "| phi =", (p - 1) * (q - 1))
+        print("Cle publique (n, e) =", pub)
+        print("Cle privee   (n, d) =", priv)
+    elif choix == "13":
+        mot, n, e = input("Mot : "), int(input("n : ")), int(input("e : "))
+        print(*rsa_chiffrer_mot(mot, (n, e)))
+    elif choix == "14":
+        nombres = [int(x) for x in input("Nombres separes par des espaces : ").split()]
+        n, d = int(input("n : ")), int(input("d : "))
+        print(rsa_dechiffrer_mot(nombres, (n, d)))
+    elif choix == "15":
+        n, e = int(input("n : ")), int(input("e : "))
+        nombres = [int(x) for x in input("Nombres separes par des espaces : ").split()]
+        priv, p, q = rsa_casser(n, e)
+        print("n =", p, "x", q, "| cle privee (n, d) =", priv)
+        print("Message :", rsa_dechiffrer_mot(nombres, priv))
+    elif choix == "16":
+        print(sha256_hex(input("Texte : ")))
+    elif choix == "17":
+        print(sha256_fichier(input("Chemin du fichier : ")))
+    elif choix == "18":
+        f1, f2 = input("Fichier 1 : "), input("Fichier 2 : ")
+        print("Identiques" if comparer_fichiers(f1, f2) else "Modifies (empreintes differentes)")
+    elif choix == "19":
+        mot = casser_mot_de_passe(input("Empreinte SHA-256 : "), 4)
+        print("Mot de passe :", mot if mot else "introuvable (4 lettres majuscules)")
 # ---------- Menu terminal ----------
 def menu():
     while True:
@@ -204,11 +384,16 @@ def menu():
         print("6. Transposition chiffrer  7. Transposition dechiffrer")
         print("8. Vigenere chiffrer   9. Vigenere dechiffrer")
         print("10. Casser Vigenere (longueur connue)   11. Casser Vigenere (longueur inconnue)")
+        print("12. RSA generer les cles   13. RSA chiffrer un mot   14. RSA dechiffrer   15. RSA casser (factoriser n)")
+        print("16. SHA-256 d'un texte   17. SHA-256 d'un fichier   18. Comparer 2 fichiers   19. Retrouver un mot de passe (4 lettres)")
         print("0. Quitter")
         choix = input("Choix : ").strip()
         try:
             if choix == "0":
                 break
+            if choix in ("12", "13", "14", "15", "16", "17", "18", "19"):
+                menu_brique3(choix)
+                continue    
             msg = input("Message : ")
             if choix == "1":
                 print(cesar_chiffrer(msg, int(input("Cle k : "))))
@@ -256,6 +441,16 @@ if __name__ == "__main__":
         challenge()
     elif len(sys.argv) > 1 and sys.argv[1] == "challenge2":
         challenge2()
+    elif len(sys.argv) > 1 and sys.argv[1] == "challenge3":
+        challenge3()
+    elif len(sys.argv) > 2 and sys.argv[1] == "hash":
+        print(sha256_hex(sys.argv[2]))
+    elif len(sys.argv) > 2 and sys.argv[1] == "hashfichier":
+        print(sha256_fichier(sys.argv[2]))
+    elif len(sys.argv) > 3 and sys.argv[1] == "comparer":
+        print("Identiques" if comparer_fichiers(sys.argv[2], sys.argv[3]) else "Modifies")
+    elif len(sys.argv) > 2 and sys.argv[1] == "mdp":
+        print(casser_mot_de_passe(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 4))    
     elif len(sys.argv) > 2 and sys.argv[1] == "casser":
         casser_fichier(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else None)
     else:
