@@ -51,3 +51,46 @@ On essaie L = 2 à 10, on déchiffre avec la clé trouvée et on compte les peti
  
 
 <img width="989" height="673" alt="Capture d&#39;écran 2026-11-29 172353" src="https://github.com/user-attachments/assets/9d0c6285-ba2f-402e-9ea3-eb051b3a61fe" />
+
+
+## Brique 3 : RSA jouet et SHA-256
+ 
+### Utilisation (brique 3)
+    python cryptobox.py challenge3               # flags RSA, casse RSA et bonus du TP3
+    python cryptobox.py hash abc                 # SHA-256 d'un texte
+    python cryptobox.py hashfichier fichier.txt  # SHA-256 d'un fichier
+    python cryptobox.py comparer a.txt b.txt     # fichiers identiques ou modifiés ?
+    python cryptobox.py mdp EMPREINTE 4          # retrouve un mot de passe de 4 lettres
+ 
+Le menu interactif a aussi les options 12 à 19 (RSA et SHA-256). `python cryptobox.py test` vérifie aussi les exemples du TP3.
+ 
+Conventions RSA : A = 0, B = 1 ... Z = 25, chaque lettre est chiffrée seule (un mot de 8 lettres donne 8 nombres), il faut n > 25. `hashlib` est utilisé uniquement pour SHA-256, comme le permet le sujet.
+ 
+### Partie A : RSA jouet
+Aucune fonction toute faite : pas de `pow(m, e, n)`, tout est codé avec des boucles simples.
+1. `e_valide(e, phi)` : aucun nombre de 2 à e ne doit diviser à la fois e et φ.
+2. `trouver_d(e, phi)` : on essaie d = 1, 2, 3... jusqu'à `(e * d) mod phi = 1`.
+3. `puissance_mod(m, e, n)` : `r = 1`, puis e fois `r = (r * m) mod n`.
+4. `rsa_generer_cles(p, q, e)` : vérifie que p et q sont premiers, calcule `n = p * q` et `phi = (p - 1) * (q - 1)`, vérifie e, puis trouve d. Renvoie la clé publique `(n, e)` et la clé privée `(n, d)`.
+5. Chiffrer : `c = puissance_mod(m, e, n)`. Déchiffrer : `m = puissance_mod(c, d, n)`. Pour un mot, chaque lettre est chiffrée seule (`rsa_chiffrer_mot`, `rsa_dechiffrer_mot`).
+6. Casser une clé : `rsa_casser(n, e)` essaie les diviseurs 2, 3, 4... de n pour trouver p et q, calcule φ, puis d. La sécurité de RSA repose sur la difficulté de cette factorisation : instantanée pour un n minuscule, impossible pour un n de 2048 bits.
+ 
+Exemples du sujet (vérifiés par `python cryptobox.py test`) :
+- p = 5, q = 11, e = 3 donne n = 55, φ = 40, d = 27 ; chiffrer 9 donne 14, déchiffrer 14 donne 9 ; `BSD` donne `1 2 27`
+- p = 61, q = 53, e = 17 donne n = 3233, d = 2753 ; chiffrer 65 donne 2790
+ 
+### Partie B : empreintes SHA-256
+- `sha256_hex(texte)` : empreinte de 64 caractères hexadécimaux d'un texte.
+- `sha256_fichier(chemin)` : empreinte d'un fichier, lu par blocs en binaire.
+- `comparer_fichiers(a, b)` : deux fichiers sont identiques si leurs empreintes sont égales, sinon ils ont été modifiés.
+- Bonus : `casser_mot_de_passe(empreinte, 4)` calcule l'empreinte de AAAA, AAAB... jusqu'à ZZZZ (26⁴ = 456 976 essais) et garde le mot qui correspond. SHA-256 étant à sens unique, la force brute est la seule méthode, d'où l'intérêt d'un mot de passe long et d'un sel.
+ 
+Exemples vérifiés : `abc` donne `ba7816bf...15ad`, le texte vide donne `e3b0c442...b855`, `BSD` donne `49d9777d...6d93`.
+ 
+### Résultats TP3 (groupe 41)
+- Flag RSA : `INPETJTH`
+- Flag casse RSA : `HXMJXZQL` (n = 31243 = 157 x 199, d = 18533)
+- Bonus mot de passe : `RMLA`
+ 
+### Captures d'écran (brique 3)
+<img width="976" height="695" alt="Capture d&#39;écran 2026-12-07 143949" src="https://github.com/user-attachments/assets/4d1b5f9b-b6cc-40e6-b568-e4d0a9e3dc84" />
