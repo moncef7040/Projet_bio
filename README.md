@@ -1,4 +1,4 @@
-# Projet_bio - CryptoBox (brique 1, 2 et 3)
+# Projet_bio - CryptoBox (brique 1, 2, 3 et 4)
 
 Outil de chiffrement classique codé en Python, sans bibliothèque de cryptographie.
 
@@ -94,3 +94,88 @@ Exemples vérifiés : `abc` donne `ba7816bf...15ad`, le texte vide donne `e3b0c4
  
 ### Captures d'écran (brique 3)
 <img width="976" height="695" alt="Capture d&#39;écran 2026-12-07 143949" src="https://github.com/user-attachments/assets/4d1b5f9b-b6cc-40e6-b568-e4d0a9e3dc84" />
+
+## Séance 4 : enquête « L'interro a fuité » (biométrie)
+ 
+### Utilisation
+    python enquete.py enquete/trace.png enquete/suspects enquete/message.txt
+ 
+Dossier `enquete/` : `trace.png` (la trace relevée sur la clé USB), `message.txt` (le message chiffré avec Vigenère) et `suspects/` (une empreinte par fichier, **nommée avec sa clé** : `SAFRAN.png`). Les empreintes de la promo ont été rassemblées via le Drive partagé sur Discord. `enquete.py` utilise `vigenere_dechiffrer` de `cryptobox.py`.
+ 
+### Comment ça marche
+1. Pour chaque suspect, on calcule le score du sujet (OpenCV) : la trace est réduite de moitié, tournée de -60° à +60° par pas de 3°, puis son **centre** est cherché dans l'empreinte par corrélation normalisée (`cv2.matchTemplate`, `TM_CCOEFF_NORMED`). Le meilleur score sur tous les angles est gardé.
+2. Les suspects sont classés par score. **Seuil : 0,60.** Au-dessus, c'est le coupable ; sa clé est la clé de Vigenère.
+3. Le message est déchiffré avec cette clé (les retours à la ligne ne sont pas des lettres). Le code est le mot après « LE CODE EST ».
+4. Si aucun score ne dépasse 0,60 sur toute la promo, la réponse est `INCONNU` (le faux doigt).
+5. Le programme écrit aussi le tableau des scores (`enquete/scores.md`) et l'empreinte annotée du coupable (`enquete/coupable_annote.png`).
+ 
+### Résultat
+- **Coupable : SAFRAN**, score **0,773** (seuil 0,60).
+- Phrase déchiffrée : « LA PREMIERE QUALITE D'UN DETECTIVE, C'EST DE RELIRE SA CONSIGNE AVANT DE PARIER. LE CODE EST BAGUETTE. »
+- **Code : `BAGUETTE`**
+ 
+### Le piège rencontré : le faux jumeau
+Plusieurs empreintes ressemblent à la trace (scores entre 0,30 et 0,47), mais une seule est très au-dessus des autres. Le suspect le plus proche après SAFRAN est **SEQUOIA (0,469)** : c'est le « faux jumeau », une empreinte qui ressemble à la trace mais dont le score reste sous le seuil de 0,60, avec un écart de 0,304 avec SAFRAN. Le seuil évite de le prendre pour le coupable. Avec un seuil trop bas (par exemple 0,40), SEQUOIA, CORIANDRE et NOYER auraient tous été retenus, et il aurait fallu choisir entre plusieurs clés. La vérification finale est le déchiffrement : avec la clé SAFRAN, on obtient une phrase lisible en français.
+ 
+### Tableau de tous les scores (49 suspects testés)
+| Rang | Suspect | Score | Seuil 0,60 |
+|---|---|---|---|
+| 1 | SAFRAN | 0.773 | **dépassé** |
+| 2 | SEQUOIA | 0.469 | non |
+| 3 | CORIANDRE | 0.423 | non |
+| 4 | NOYER | 0.409 | non |
+| 5 | BAMBOU | 0.396 | non |
+| 6 | FIGUIER | 0.396 | non |
+| 7 | CYPRES | 0.387 | non |
+| 8 | AMANDE | 0.379 | non |
+| 9 | HETRE | 0.375 | non |
+| 10 | CERISIER | 0.374 | non |
+| 11 | ERABLE | 0.373 | non |
+| 12 | PIMENT | 0.371 | non |
+| 13 | POIVRIER | 0.369 | non |
+| 14 | ROMARIN | 0.359 | non |
+| 15 | MIMOSA | 0.352 | non |
+| 16 | BASILIC | 0.341 | non |
+| 17 | ACACIA | 0.337 | non |
+| 18 | CHENE | 0.335 | non |
+| 19 | NOISETTE | 0.335 | non |
+| 20 | CUMIN | 0.333 | non |
+| 21 | JASMIN | 0.331 | non |
+| 22 | SAPIN | 0.328 | non |
+| 23 | LILAS | 0.327 | non |
+| 24 | LAVANDE | 0.326 | non |
+| 25 | GINGEMBRE | 0.321 | non |
+| 26 | MELEZ | 0.318 | non |
+| 27 | MELEZE | 0.318 | non |
+| 28 | CANNELLE | 0.313 | non |
+| 29 | MYRTILLE | 0.310 | non |
+| 30 | TULIPE | 0.308 | non |
+| 31 | EBENE | 0.308 | non |
+| 32 | PECHER | 0.305 | non |
+| 33 | PEUPLIER | 0.305 | non |
+| 34 | PLATANE | 0.303 | non |
+| 35 | ANIS | 0.301 | non |
+| 36 | VANILLE | 0.300 | non |
+| 37 | ORANGER | 0.299 | non |
+| 38 | FRAMBOISE | 0.294 | non |
+| 39 | OLIVIER | 0.287 | non |
+| 40 | ORCHIDEE | 0.285 | non |
+| 41 | GLYCINE | 0.284 | non |
+| 42 | MENTHE | 0.281 | non |
+| 43 | MUSCADE | 0.281 | non |
+| 44 | BOULEAU | 0.279 | non |
+| 45 | PIVOINE | 0.272 | non |
+| 46 | TAMARIN | 0.270 | non |
+| 47 | COTON | 0.269 | non |
+| 48 | FUSAIN | 0.250 | non |
+| 49 | CITRON | 0.062 | non |
+ 
+### Bonus : empreinte du coupable annotée
+Le rectangle rouge montre la zone de l'empreinte SAFRAN où la trace a été prise (centre de la trace, après rotation) :
+ 
+![Empreinte de SAFRAN annotée](enquete/coupable_annote.png)
+ 
+### Captures d'écran
+<img width="1058" height="720" alt="Capture d&#39;écran 2026-12-20 143003" src="https://github.com/user-attachments/assets/45a6cbfe-5a19-4af0-90c6-f00429664a2d" />
+<img width="1077" height="722" alt="Capture d&#39;écran 2026-12-20 142936" src="https://github.com/user-attachments/assets/e8a8f518-1c5c-4ba0-92d2-c9307f490a1f" />
+<img width="975" height="722" alt="Capture d&#39;écran 2026-12-20 142918" src="https://github.com/user-attachments/assets/e6519f4d-f63c-4946-bb75-30493825329c" />
