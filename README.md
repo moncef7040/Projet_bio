@@ -176,6 +176,9 @@ Le rectangle rouge montre la zone de l'empreinte SAFRAN où la trace a été pri
 ![Empreinte de SAFRAN annotée](enquete/coupable_annote.png)
  
 ### Captures d'écran
-<img width="1058" height="720" alt="Capture d&#39;écran 2026-12-20 143003" src="https://github.com/user-attachments/assets/45a6cbfe-5a19-4af0-90c6-f00429664a2d" />
-<img width="1077" height="722" alt="Capture d&#39;écran 2026-12-20 142936" src="https://github.com/user-attachments/assets/e8a8f518-1c5c-4ba0-92d2-c9307f490a1f" />
+
 <img width="975" height="722" alt="Capture d&#39;écran 2026-12-20 142918" src="https://github.com/user-attachments/assets/e6519f4d-f63c-4946-bb75-30493825329c" />
+
+<img width="1077" height="722" alt="Capture d&#39;écran 2026-12-20 142936" src="https://github.com/user-attachments/assets/e8a8f518-1c5c-4ba0-92d2-c9307f490a1f" />
+
+<img width="1058" height="720" alt="Capture d&#39;écran 2026-12-20 143003" src="https://github.com/user-attachments/assets/45a6cbfe-5a19-4af0-90c6-f00429664a2d" />
