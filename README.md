@@ -2,7 +2,7 @@
 
 Outil de chiffrement classique codé en Python, sans bibliothèque de cryptographie.
 
-Auteurs : Mohamed Moncef Boulmaache et Amine Sissaoui (binôme 41)
+Auteurs : Sissaoui Amine et Boulmaache Mohamed Moncef (binôme 41)
 
 ## Fonctionnalités
 - César : chiffrer, déchiffrer, force brute (25 clés)
